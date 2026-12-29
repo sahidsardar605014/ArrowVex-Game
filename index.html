@@ -535,7 +535,9 @@
     initialSnapshot.forEach(a => { a.removing = false; a.slideDist = 0; a.shake = 0; drawArrowShape(pCtx, a, pCell, pOx, pOy, true); });
     showScreen('win-screen');
 
-    if (currentLevel % 2 === 0 && window.NativeAdMob) {
+    if (!window._lastAd) window._lastAd = Date.now();
+    if (currentLevel > 3 && (Date.now() - window._lastAd >= 225000) && window.NativeAdMob) {
+      window._lastAd = Date.now();
       try {
         await window.NativeAdMob.showInterstitial();
         window.NativeAdMob.prepareInterstitial({ adId: window.ADMOB_CONFIG.interstitialAdUnitId });
