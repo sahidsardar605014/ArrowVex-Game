@@ -1,0 +1,70 @@
+name: Build Signed Android App Bundle (.aab)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Prepare Capacitor Android Project
+        run: |
+          mkdir -p www
+          cp index.html www/index.html
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor-community/admob@6
+          npx cap init "ArrowVex: Logic Maze" "com.arrowvex.logicmaze" --web-dir www
+          npx cap add android
+
+      - name: Inject AdMob App ID into AndroidManifest
+        run: |
+          sed -i 's|</application>|<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-6254221277068988~2564806626"/></application>|' android/app/src/main/AndroidManifest.xml
+
+      - name: Generate Release Keystore & Sign .aab
+        run: |
+          keytool -genkey -v -keystore android/app/release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias arrowvex -storepass ArrowVex2026 -keypass ArrowVex2026 -dname "CN=ArrowVex, OU=Games, O=ArrowVex Studio, L=Kolkata, S=WB, C=IN"
+          cat << 'EOF' >> android/app/build.gradle
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file("release-key.jks")
+                      storePassword "ArrowVex2026"
+                      keyAlias "arrowvex"
+                      keyPassword "ArrowVex2026"
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                  }
+              }
+          }
+          EOF
+          cd android
+          chmod +x gradlew
+          ./gradlew bundleRelease assembleRelease
+
+      - name: Upload Signed AAB, APK & Keystore
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArrowVex-PlayStore-Files
+          path: |
+            android/app/build/outputs/bundle/release/app-release.aab
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/release-key.jks
