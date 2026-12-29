@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>ArrowVex: Logic Maze</title>
+<script>
+  window.ADMOB_CONFIG = {
+    appId: 'ca-app-pub-6254221277068988~2564806626',
+    rewardedAdUnitId: 'ca-app-pub-6254221277068988/4476654099',
+    interstitialAdUnitId: 'ca-app-pub-6254221277068988/5399065556'
+  };
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    try {
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob) {
+        const AdMob = window.Capacitor.Plugins.AdMob;
+        await AdMob.initialize({ initializeForTesting: false });
+        window.NativeAdMob = AdMob;
+        AdMob.prepareRewardVideoAd({ adId: window.ADMOB_CONFIG.rewardedAdUnitId });
+        AdMob.prepareInterstitial({ adId: window.ADMOB_CONFIG.interstitialAdUnitId });
+      }
+    } catch (e) {}
+  });
+</script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+  body { background-color: #f4f7fb; display: flex; justify-content: center; align-items: center; min-height: 100vh; overflow: hidden; }
+  #app { width: 100%; max-width: 420px; height: 100vh; max-height: 850px; background: #ffffff; position: relative; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08); overflow: hidden; }
+  .screen { display: none; flex-direction: column; height: 100%; width: 100%; z-index: 1; position: relative; }
+  .screen.active { display: flex; }
+  .home-content { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 48px 24px 36px; }
+  .daily-card { width: 230px; background: linear-gradient(135deg, #3b82f6, #2563eb); border-radius: 16px; padding: 16px 20px; color: #ffffff; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 10px 25px rgba(37, 99, 235, 0.25); cursor: pointer; transition: transform 0.15s ease; }
+  .daily-card:active { transform: scale(0.96); }
+  .daily-card-text small { font-size: 11px; letter-spacing: 0.8px; opacity: 0.9; display: block; margin-bottom: 4px; font-weight: 600; }
+  .daily-card-text strong { font-size: 18px; font-weight: 700; }
+  .daily-icon { width: 40px; height: 40px; background: #ffffff; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .game-title-box { text-align: center; }
+  .game-title { font-size: 36px; font-weight: 800; color: #1e293b; letter-spacing: -0.5px; }
+  .game-subtitle { font-size: 13px; color: #64748b; margin-top: 6px; font-weight: 500; }
+  .btn-primary-large { width: 100%; max-width: 290px; background: linear-gradient(180deg, #3b82f6, #2563eb); color: #ffffff; border: none; border-radius: 18px; padding: 16px 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 10px 24px rgba(37, 99, 235, 0.3); cursor: pointer; transition: transform 0.15s ease; }
+  .btn-primary-large:active { transform: scale(0.97); }
+  .btn-primary-large span.main-txt { font-size: 20px; font-weight: 700; }
+  .btn-primary-large span.sub-txt { font-size: 13px; opacity: 0.9; margin-top: 2px; font-weight: 500; }
+  .bottom-nav { height: 68px; background: #ffffff; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-around; align-items: center; }
+  .nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #94a3b8; font-size: 11px; font-weight: 600; cursor: pointer; gap: 4px; width: 70px; }
+  .nav-item.active { color: #2563eb; }
+  .nav-icon { font-size: 20px; }
+  .me-content { flex: 1; padding: 32px 24px; display: flex; flex-direction: column; gap: 16px; }
+  .stat-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; display: flex; justify-content: space-between; align-items: center; }
+  .stat-card span { color: #475569; font-weight: 600; font-size: 15px; }
+  .stat-card strong { color: #0f172a; font-size: 18px; font-weight: 800; }
+  .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px 6px; }
+  .icon-btn { width: 38px; height: 38px; border-radius: 50%; border: none; background: #f1f5f9; color: #1e293b; font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .level-heading { font-size: 19px; font-weight: 800; color: #1e293b; }
+  .sub-bar { display: flex; justify-content: space-between; align-items: center; padding: 6px 20px 10px; }
+  .pill-badge { background: #f1f5f9; color: #334155; padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .hearts-box { display: flex; gap: 5px; font-size: 19px; }
+  .canvas-container { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; padding: 6px; }
+  canvas { touch-action: manipulation; max-width: 100%; }
+  .tutorial-bubble { margin-top: 12px; background: #2563eb; color: #ffffff; padding: 10px 22px; border-radius: 12px; font-size: 14px; font-weight: 600; position: relative; box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25); animation: floatBubble 1.8s infinite ease-in-out; }
+  @keyframes floatBubble { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+  .game-controls { padding: 10px 24px 26px; display: flex; justify-content: center; align-items: center; gap: 28px; }
+  .round-tool-btn { width: 58px; height: 58px; border-radius: 50%; background: #ffffff; border: 1.5px solid #e2e8f0; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); display: flex; align-items: center; justify-content: center; font-size: 24px; cursor: pointer; position: relative; transition: transform 0.12s ease; }
+  .round-tool-btn:active { transform: scale(0.93); }
+  .hint-badge { position: absolute; top: -4px; right: -4px; background: #2563eb; color: #ffffff; font-size: 11px; font-weight: 800; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; display: flex; align-items: center; justify-content: center; border: 2px solid #ffffff; }
+  #win-screen { background: linear-gradient(180deg, #1d4ed8 0%, #38bdf8 100%); color: #ffffff; align-items: center; justify-content: space-between; padding: 54px 24px 44px; text-align: center; }
+  .win-title { font-size: 28px; font-weight: 800; line-height: 1.25; }
+  .win-subtitle { font-size: 22px; font-weight: 700; margin-top: 14px; }
+  .win-preview-card { width: 220px; height: 220px; background: #ffffff; border-radius: 20px; box-shadow: 0 16px 35px rgba(15, 23, 42, 0.2); display: flex; align-items: center; justify-content: center; padding: 14px; }
+  .win-actions { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .btn-white-pill { width: 100%; max-width: 280px; background: #ffffff; color: #1e293b; border: none; border-radius: 28px; padding: 16px 24px; font-size: 18px; font-weight: 700; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.15); cursor: pointer; }
+  .btn-text-link { background: transparent; border: none; color: #ffffff; font-size: 15px; font-weight: 600; cursor: pointer; padding: 8px; }
+  .modal-overlay { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.75); display: none; align-items: center; justify-content: center; padding: 24px; z-index: 20; }
+  .modal-overlay.active { display: flex; }
+  .modal-box { background: #ffffff; width: 100%; max-width: 330px; border-radius: 22px; padding: 26px 22px; text-align: center; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25); }
+  .modal-box h3 { font-size: 22px; color: #0f172a; margin-bottom: 8px; }
+  .modal-box p { font-size: 14px; color: #64748b; margin-bottom: 20px; line-height: 1.5; }
+  .modal-btn { width: 100%; padding: 14px; border-radius: 14px; border: none; font-size: 15px; font-weight: 700; cursor: pointer; margin-bottom: 10px; }
+  .modal-btn.primary { background: #2563eb; color: #ffffff; }
+  .modal-btn.secondary { background: #f1f5f9; color: #475569; margin-bottom: 0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="home-screen" class="screen active">
+    <div id="tab-main" class="home-content">
+      <div class="daily-card" onclick="startDailyChallenge()">
+        <div class="daily-card-text">
+          <small>DAILY CHALLENGE</small>
+          <strong id="current-date-text">December 29</strong>
+        </div>
+        <div class="daily-icon">📅</div>
+      </div>
+      <div class="game-title-box">
+        <div class="game-title">ArrowVex</div>
+        <div class="game-subtitle">Logic Maze &bull; Brain Escape</div>
+      </div>
+      <button class="btn-primary-large" onclick="startLevel(currentLevel)">
+        <span class="main-txt">New Game</span>
+        <span class="sub-txt" id="home-level-label">Level 1</span>
+      </button>
+    </div>
+    <div id="tab-me" class="me-content" style="display: none;">
+      <h2 style="color: #0f172a; font-size: 24px; margin-bottom: 8px;">Player Profile</h2>
+      <div class="stat-card"><span>Current Level</span><strong id="stat-level">1</strong></div>
+      <div class="stat-card"><span>Puzzles Solved</span><strong id="stat-solved">0</strong></div>
+      <div class="stat-card" style="cursor: pointer;" onclick="toggleSound()">
+        <span>Sound Effects</span><strong id="sound-toggle-btn" style="color: #2563eb;">ON</strong>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <div id="nav-main" class="nav-item active" onclick="switchTab('main')"><span class="nav-icon">🏠</span><span>Main</span></div>
+      <div id="nav-daily" class="nav-item" onclick="startDailyChallenge()"><span class="nav-icon">📅</span><span>Daily</span></div>
+      <div id="nav-me" class="nav-item" onclick="switchTab('me')"><span class="nav-icon">👤</span><span>Me</span></div>
+    </div>
+  </div>
+
+  <div id="game-screen" class="screen">
+    <div class="top-bar">
+      <button class="icon-btn" onclick="goHome()">&#8249;</button>
+      <div class="level-heading" id="game-level-title">Level 1</div>
+      <button class="icon-btn" onclick="toggleSound()" id="game-sound-icon" style="font-size: 16px;">🔊</button>
+    </div>
+    <div class="sub-bar" id="game-sub-bar">
+      <div class="pill-badge">&#8599; <span id="arrows-left-count">3</span></div>
+      <div class="hearts-box" id="hearts-container">❤️❤️❤️</div>
+      <div class="pill-badge" id="shape-badge">Square</div>
+    </div>
+    <div class="canvas-container">
+      <canvas id="puzzleCanvas" width="380" height="380"></canvas>
+      <div id="tutorial-tip" class="tutorial-bubble" style="display: none;">Tap to remove</div>
+    </div>
+    <div class="game-controls" id="game-controls-bar">
+      <button class="round-tool-btn" onclick="restartCurrentLevel()" title="Restart">🔄</button>
+      <button class="round-tool-btn" onclick="useBulbHint()" title="Hint">
+        💡
+        <span class="hint-badge" id="hint-counter-badge">2</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="win-screen" class="screen">
+    <div>
+      <div class="win-title">ArrowVex<br/>Logic Maze</div>
+      <div class="win-subtitle">Level Completed!</div>
+    </div>
+    <div class="win-preview-card"><canvas id="previewCanvas" width="190" height="190"></canvas></div>
+    <div class="win-actions">
+      <button class="btn-white-pill" onclick="nextLevel()">Next Level &rsaquo;</button>
+      <button class="btn-text-link" onclick="goHome()">Main &rsaquo;</button>
+    </div>
+  </div>
+
+  <div id="gameover-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3>Out of Lives!</h3>
+      <p>You made 3 wrong moves. Watch a short video ad to get an extra life and continue this puzzle!</p>
+      <button class="modal-btn primary" onclick="requestRewardedAd('life')">🎬 Watch Ad (+1 ❤️ Life)</button>
+      <button class="modal-btn secondary" onclick="restartCurrentLevel()">Restart Level</button>
+    </div>
+  </div>
+
+  <div id="ad-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3>Sponsored Ad</h3>
+      <p id="ad-timer-text">Reward in 3 seconds...</p>
+      <div style="background: #f1f5f9; padding: 20px; border-radius: 12px; font-weight: 700; color: #475569;">📺 AdMob Video</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let soundEnabled = true, animFrameId = null, handAnimPhase = 0, hintedArrowId = null;
+  let freeHints = parseInt(localStorage.getItem('arrowvex_hints') || '2', 10);
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  function playTone(freq, type, duration, vol = 0.12) {
+    if (!soundEnabled) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + duration);
+  }
+  function playSlideSound() { playTone(520, 'sine', 0.12); setTimeout(() => playTone(780, 'sine', 0.14), 45); }
+  function playBlockedSound() { playTone(160, 'sawtooth', 0.18, 0.14); }
+  function playWinSound() { [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => setTimeout(() => playTone(f, 'triangle', 0.25, 0.15), i * 85)); }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    document.getElementById('sound-toggle-btn').innerText = soundEnabled ? 'ON' : 'OFF';
+    document.getElementById('game-sound-icon').innerText = soundEnabled ? '🔊' : '🔇';
+  }
+
+  let currentLevel = parseInt(localStorage.getItem('arrowvex_level') || '1', 10);
+  let solvedCount = parseInt(localStorage.getItem('arrowvex_solved') || '0', 10);
+  let isDailyMode = false, lives = 3, arrows = [], initialSnapshot = [], boardMask = [], gridSize = 6, cellSize = 44, offsetX = 0, offsetY = 0;
+
+  const canvas = document.getElementById('puzzleCanvas');
+  const ctx = canvas.getContext('2d');
+  const DPR = 4;
+  canvas.width = 380 * DPR; canvas.height = 380 * DPR;
+  ctx.scale(DPR, DPR);
+
+  document.getElementById('current-date-text').innerText = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+
+  function updateHomeUI() {
+    document.getElementById('home-level-label').innerText = `Level ${currentLevel}`;
+    document.getElementById('stat-level').innerText = currentLevel;
+    document.getElementById('stat-solved').innerText = solvedCount;
+  }
+  updateHomeUI();
+
+  function switchTab(tab) {
+    document.getElementById('tab-main').style.display = tab === 'main' ? 'flex' : 'none';
+    document.getElementById('tab-me').style.display = tab === 'me' ? 'flex' : 'none';
+    document.getElementById('nav-main').classList.toggle('active', tab === 'main');
+    document.getElementById('nav-me').classList.toggle('active', tab === 'me');
+  }
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function goHome() {
+    cancelAnimationFrame(animFrameId);
+    document.getElementById('gameover-modal').classList.remove('active');
+    isDailyMode = false; updateHomeUI(); showScreen('home-screen');
+  }
+
+  const DIRS = [{ dx: 0, dy: -1 }, { dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }];
+
+  function createShapeMask(size, shapeType) {
+    const mask = Array.from({ length: size }, () => Array(size).fill(false));
+    const mid = (size - 1) / 2;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const nx = (x - mid) / (size / 2);
+        const ny = (y - mid) / (size / 2);
+        if (shapeType === 'Square') mask[y][x] = true;
+        else if (shapeType === 'Diamond') mask[y][x] = (Math.abs(nx) + Math.abs(ny)) <= 1.05;
+        else if (shapeType === 'Octagon') mask[y][x] = (Math.abs(nx) + Math.abs(ny)) <= 1.42;
+        else if (shapeType === 'Cross') mask[y][x] = (Math.abs(nx) <= 0.42 || Math.abs(ny) <= 0.42);
+        else if (shapeType === 'Heart') {
+          const hx = nx * 1.15;
+          const hy = -ny * 1.15 + 0.15;
+          const eq = Math.pow(hx * hx + hy * hy - 0.65, 3) - hx * hx * Math.pow(hy, 3);
+          mask[y][x] = eq <= 0.04;
+        }
+      }
+    }
+    return mask;
+  }
+
+  function verifySolvable(arrowList, size) {
+    const rem = arrowList.map(a => ({ id: a.id, cells: a.cells.map(c => ({ ...c })), dir: a.dir }));
+    let progress = true;
+    while (progress && rem.length > 0) {
+      progress = false;
+      for (let i = rem.length - 1; i >= 0; i--) {
+        const a = rem[i], head = a.cells[a.cells.length - 1], { dx, dy } = DIRS[a.dir];
+        let cx = head.x + dx, cy = head.y + dy, blocked = false;
+        while (cx >= 0 && cx < size && cy >= 0 && cy < size) {
+          if (rem.some(o => o.id !== a.id && o.cells.some(c => c.x === cx && c.y === cy))) { blocked = true; break; }
+          cx += dx; cy += dy;
+        }
+        if (!blocked) { rem.splice(i, 1); progress = true; }
+      }
+    }
+    return rem.length === 0;
+  }
+
+  function buildLevelData(lvl) {
+    if (lvl === 1 && !isDailyMode) {
+      gridSize = 5; boardMask = createShapeMask(5, 'Square');
+      document.getElementById('shape-badge').innerText = 'Tutorial';
+      return [
+        { id: 1, cells: [{ x: 1, y: 3 }, { x: 1, y: 2 }, { x: 1, y: 1 }], dir: 0, removing: false, slideDist: 0, shake: 0 },
+        { id: 2, cells: [{ x: 2, y: 3 }, { x: 2, y: 2 }, { x: 2, y: 1 }], dir: 0, removing: false, slideDist: 0, shake: 0 },
+        { id: 3, cells: [{ x: 3, y: 1 }, { x: 3, y: 2 }, { x: 3, y: 3 }], dir: 2, removing: false, slideDist: 0, shake: 0 }
+      ];
+    }
+
+    const effLvl = isDailyMode ? currentLevel + 6 : lvl;
+    const shapes = ['Square', 'Diamond', 'Octagon', 'Heart', 'Cross'];
+    const shapeType = shapes[(effLvl - 2) % shapes.length];
+    document.getElementById('shape-badge').innerText = shapeType;
+
+    gridSize = Math.min(16, 8 + Math.floor(effLvl * 0.75));
+    boardMask = createShapeMask(gridSize, shapeType);
+
+    const targetArrows = Math.min(75, 16 + effLvl * 4);
+    let bestLayout = [];
+
+    for (let tryBoard = 0; tryBoard < 15; tryBoard++) {
+      const occ = Array.from({ length: gridSize }, () => Array(gridSize).fill(false));
+      const list = [];
+
+      for (let attempt = 0; attempt < 1800 && list.length < targetArrows; attempt++) {
+        const hx = Math.floor(Math.random() * gridSize);
+        const hy = Math.floor(Math.random() * gridSize);
+        if (!boardMask[hy][hx] || occ[hy][hx]) continue;
+
+        const dir = Math.floor(Math.random() * 4);
+        const { dx, dy } = DIRS[dir];
+        const neckX = hx - dx, neckY = hy - dy;
+        if (neckX < 0 || neckX >= gridSize || neckY < 0 || neckY >= gridSize || !boardMask[neckY][neckX] || occ[neckY][neckX]) continue;
+
+        const maxLen = Math.min(7, 3 + Math.floor(effLvl / 3));
+        const body = [{ x: hx, y: hy }, { x: neckX, y: neckY }];
+        let bx = neckX, by = neckY, prevDir = (dir + 2) % 4;
+
+        for (let s = 2; s < maxLen; s++) {
+          const turns = [prevDir, (prevDir + 1) % 4, (prevDir + 3) % 4];
+          if (Math.random() < 0.75) [turns[0], turns[1]] = [turns[1], turns[0]];
+          let moved = false;
+          for (const d of turns) {
+            const nx = bx + DIRS[d].dx, ny = by + DIRS[d].dy;
+            if (nx >= 0 && nx < gridSize && ny >= 0 && ny < gridSize && boardMask[ny][nx] && !occ[ny][nx] && !body.some(p => p.x === nx && p.y === ny)) {
+              body.push({ x: nx, y: ny }); bx = nx; by = ny; prevDir = d; moved = true; break;
+            }
+          }
+          if (!moved) break;
+        }
+
+        const ordered = body.reverse();
+        const candidate = { id: list.length + 1, cells: ordered, dir, removing: false, slideDist: 0, shake: 0 };
+        ordered.forEach(c => { occ[c.y][c.x] = true; });
+        list.push(candidate);
+
+        if (!verifySolvable(list, gridSize)) {
+          list.pop();
+          ordered.forEach(c => { occ[c.y][c.x] = false; });
+        }
+      }
+      if (list.length > bestLayout.length) bestLayout = list;
+      if (bestLayout.length >= targetArrows) break;
+    }
+    return bestLayout;
+  }
+
+  function startDailyChallenge() { isDailyMode = true; startLevel(currentLevel); }
+
+  function startLevel(lvl) {
+    lives = 3; hintedArrowId = null;
+    document.getElementById('gameover-modal').classList.remove('active');
+    arrows = buildLevelData(lvl);
+    initialSnapshot = JSON.parse(JSON.stringify(arrows));
+    cellSize = Math.floor(336 / gridSize);
+    offsetX = (380 - gridSize * cellSize) / 2;
+    offsetY = (380 - gridSize * cellSize) / 2;
+    const isTut = (lvl === 1 && !isDailyMode);
+
+    document.getElementById('game-level-title').innerText = isDailyMode ? 'Daily Challenge' : `Level ${lvl}`;
+    document.getElementById('game-sub-bar').style.visibility = isTut ? 'hidden' : 'visible';
+    document.getElementById('game-controls-bar').style.visibility = isTut ? 'hidden' : 'visible';
+    document.getElementById('tutorial-tip').style.display = isTut ? 'block' : 'none';
+
+    updateGameplayHUD();
+    showScreen('game-screen');
+    cancelAnimationFrame(animFrameId);
+    renderLoop();
+  }
+
+  function restartCurrentLevel() {
+    document.getElementById('gameover-modal').classList.remove('active');
+    lives = 3; hintedArrowId = null;
+    arrows = JSON.parse(JSON.stringify(initialSnapshot));
+    updateGameplayHUD();
+  }
+
+  function nextLevel() {
+    if (!isDailyMode) { currentLevel++; localStorage.setItem('arrowvex_level', currentLevel); } else { isDailyMode = false; }
+    startLevel(currentLevel);
+  }
+
+  function updateGameplayHUD() {
+    document.getElementById('arrows-left-count').innerText = arrows.filter(a => !a.removing).length;
+    document.getElementById('hearts-container').innerText = '❤️'.repeat(lives) + '🤍'.repeat(3 - lives);
+    document.getElementById('hint-counter-badge').innerText = freeHints > 0 ? freeHints : 'AD';
+  }
+
+  function isArrowClear(targetArrow) {
+    const head = targetArrow.cells[targetArrow.cells.length - 1];
+    const { dx, dy } = DIRS[targetArrow.dir];
+    let cx = head.x + dx, cy = head.y + dy;
+    while (cx >= 0 && cx < gridSize && cy >= 0 && cy < gridSize) {
+      for (const other of arrows) {
+        if (other.id === targetArrow.id || other.removing) continue;
+        if (other.cells.some(c => c.x === cx && c.y === cy)) return false;
+      }
+      cx += dx; cy += dy;
+    }
+    return true;
+  }
+
+  function useBulbHint() {
+    if (freeHints > 0) {
+      const solvable = arrows.find(a => !a.removing && isArrowClear(a));
+      if (solvable) {
+        freeHints--;
+        localStorage.setItem('arrowvex_hints', freeHints);
+        hintedArrowId = solvable.id;
+        playSlideSound();
+        updateGameplayHUD();
+      }
+    } else {
+      requestRewardedAd('hint');
+    }
+  }
+
+  function drawGridDots(context, gSize, cSize, ox, oy) {
+    context.save();
+    context.fillStyle = '#cbd5e1';
+    for (let r = 0; r < gSize; r++) {
+      for (let c = 0; c < gSize; c++) {
+        if (!boardMask[r][c]) continue;
+        context.beginPath();
+        context.arc(ox + c * cSize + cSize / 2, oy + r * cSize + cSize / 2, Math.max(1.2, cSize * 0.05), 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+    context.restore();
+  }
+
+  function drawArrowShape(context, arrow, cSize, ox, oy, isPreview = false) {
+    const pts = arrow.cells.map(c => ({ px: ox + c.x * cSize + cSize / 2, py: oy + c.y * cSize + cSize / 2 }));
+    const { dx, dy } = DIRS[arrow.dir];
+    const slidePx = arrow.slideDist * cSize;
+    const shakePx = arrow.shake > 0 ? Math.sin(arrow.shake * 28) * 3.5 : 0;
+
+    context.save();
+    context.translate(dx * slidePx + shakePx, dy * slidePx);
+    const strokeW = isPreview ? Math.max(1.5, cSize * 0.11) : Math.max(2.0, cSize * 0.10);
+    context.lineWidth = strokeW; context.lineCap = 'round'; context.lineJoin = 'round';
+
+    let color = '#1e293b';
+    if (arrow.shake > 0) color = '#ef4444';
+    else if (hintedArrowId === arrow.id) color = '#2563eb';
+    context.strokeStyle = color; context.fillStyle = color;
+
+    const head = pts[pts.length - 1];
+    const angle = Math.atan2(dy, dx);
+    const headLen = Math.max(5.5, cSize * 0.28);
+
+    context.beginPath();
+    context.moveTo(pts[0].px, pts[0].py);
+    for (let i = 1; i < pts.length - 1; i++) context.lineTo(pts[i].px, pts[i].py);
+    context.lineTo(head.px - dx * (headLen * 0.55), head.py - dy * (headLen * 0.55));
+    context.stroke();
+
+    const tipX = head.px + dx * (cSize * 0.14);
+    const tipY = head.py + dy * (cSize * 0.14);
+    context.beginPath();
+    context.moveTo(tipX, tipY);
+    context.lineTo(tipX - headLen * Math.cos(angle - Math.PI / 6), tipY - headLen * Math.sin(angle - Math.PI / 6));
+    context.lineTo(tipX - headLen * Math.cos(angle + Math.PI / 6), tipY - headLen * Math.sin(angle + Math.PI / 6));
+    context.closePath();
+    context.fill();
+    context.restore();
+  }
+
+  function drawHandPointer(x, y) {
+    ctx.save(); const bob = Math.sin(handAnimPhase) * 6;
+    ctx.translate(x + 10, y + 16 + bob); ctx.font = '32px Arial'; ctx.fillText('👆', -14, 12); ctx.restore();
+  }
+
+  function renderLoop() {
+    ctx.clearRect(0, 0, 380, 380);
+    drawGridDots(ctx, gridSize, cellSize, offsetX, offsetY);
+    handAnimPhase += 0.08;
+    let allGone = true;
+
+    for (let i = arrows.length - 1; i >= 0; i--) {
+      const a = arrows[i];
+      if (a.shake > 0) a.shake = Math.max(0, a.shake - 0.08);
+      if (a.removing) { a.slideDist += 0.65; if (a.slideDist > gridSize + 3) { arrows.splice(i, 1); continue; } }
+      allGone = false;
+      drawArrowShape(ctx, a, cellSize, offsetX, offsetY);
+    }
+
+    if (currentLevel === 1 && !isDailyMode && arrows.length > 0) {
+      const target = arrows.find(a => a.id === 2) || arrows[0];
+      if (target && !target.removing) {
+        const midCell = target.cells[1] || target.cells[0];
+        drawHandPointer(offsetX + midCell.x * cellSize + cellSize / 2, offsetY + midCell.y * cellSize + cellSize / 2);
+      }
+    }
+
+    if (allGone && arrows.length === 0) { handleLevelWin(); return; }
+    animFrameId = requestAnimationFrame(renderLoop);
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const gx = Math.floor(((e.clientX - rect.left) * (380 / rect.width) - offsetX) / cellSize);
+    const gy = Math.floor(((e.clientY - rect.top) * (380 / rect.height) - offsetY) / cellSize);
+    const tapped = arrows.find(a => !a.removing && a.cells.some(c => c.x === gx && c.y === gy));
+    if (!tapped) return;
+
+    if (isArrowClear(tapped)) {
+      tapped.removing = true; hintedArrowId = null; playSlideSound(); updateGameplayHUD();
+    } else {
+      tapped.shake = 1; playBlockedSound();
+      if (!(currentLevel === 1 && !isDailyMode)) {
+        lives--; updateGameplayHUD();
+        if (lives <= 0) setTimeout(() => document.getElementById('gameover-modal').classList.add('active'), 250);
+      }
+    }
+  });
+
+  async function handleLevelWin() {
+    playWinSound(); solvedCount++; localStorage.setItem('arrowvex_solved', solvedCount);
+    const pCanvas = document.getElementById('previewCanvas'), pCtx = pCanvas.getContext('2d');
+    pCanvas.width = 190 * DPR; pCanvas.height = 190 * DPR;
+    pCtx.scale(DPR, DPR); pCtx.clearRect(0, 0, 190, 190);
+    const pCell = Math.floor(155 / gridSize);
+    const pOx = (190 - gridSize * pCell) / 2, pOy = (190 - gridSize * pCell) / 2;
+    initialSnapshot.forEach(a => { a.removing = false; a.slideDist = 0; a.shake = 0; drawArrowShape(pCtx, a, pCell, pOx, pOy, true); });
+    showScreen('win-screen');
+
+    if (currentLevel % 2 === 0 && window.NativeAdMob) {
+      try {
+        await window.NativeAdMob.showInterstitial();
+        window.NativeAdMob.prepareInterstitial({ adId: window.ADMOB_CONFIG.interstitialAdUnitId });
+      } catch (e) {}
+    }
+  }
+
+  async function requestRewardedAd(rewardType) {
+    if (window.NativeAdMob) {
+      try {
+        await window.NativeAdMob.showRewardVideoAd();
+        grantAdReward(rewardType);
+        window.NativeAdMob.prepareRewardVideoAd({ adId: window.ADMOB_CONFIG.rewardedAdUnitId });
+        return;
+      } catch (e) {}
+    }
+    const adModal = document.getElementById('ad-modal'), timerTxt = document.getElementById('ad-timer-text');
+    adModal.classList.add('active');
+    let sec = 3; timerTxt.innerText = `Reward in ${sec} seconds...`;
+    const interval = setInterval(() => {
+      sec--;
+      if (sec > 0) timerTxt.innerText = `Reward in ${sec} seconds...`;
+      else { clearInterval(interval); adModal.classList.remove('active'); grantAdReward(rewardType); }
+    }, 1000);
+  }
+
+  function grantAdReward(rewardType) {
+    if (rewardType === 'hint') {
+      const solvable = arrows.find(a => !a.removing && isArrowClear(a));
+      if (solvable) { hintedArrowId = solvable.id; playSlideSound(); }
+    } else if (rewardType === 'life') {
+      lives = 1; updateGameplayHUD(); document.getElementById('gameover-modal').classList.remove('active'); playSlideSound();
+    }
+  }
+</script>
+</body>
+</html>
