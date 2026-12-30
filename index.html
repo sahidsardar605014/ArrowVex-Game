@@ -747,5 +747,102 @@
   }
 })();
   </script>
+  <script>
+(function() {
+  var cEl = document.getElementById('puzzleCanvas');
+  if (cEl) {
+    var activePts = new Map();
+    var maxPts = 0;
+    var hasMoved = false;
+    var downX = 0, downY = 0, lastX = 0, lastY = 0;
+    var pinchDist = 0, startZoom = 1, zoomScale = 1, panX = 0, panY = 0;
+
+    function syncTransform() {
+      var st = cEl.style.transform || '';
+      if (st.indexOf('scale(') !== -1) zoomScale = parseFloat(st.split('scale(')[1]) || 1;
+      if (st.indexOf('translate(') !== -1) {
+        var parts = st.split('translate(')[1].split(',');
+        panX = parseFloat(parts[0]) || 0;
+        panY = parseFloat(parts[1]) || 0;
+      }
+    }
+
+    function applyTransform() {
+      cEl.style.transform = 'translate(' + panX + 'px,' + panY + 'px) scale(' + zoomScale + ')';
+    }
+
+    function blockRawTouch(e) {
+      if (!e._isValidTap) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    }
+
+    cEl.addEventListener('pointerdown', blockRawTouch, true);
+    cEl.addEventListener('touchstart', blockRawTouch, true);
+    cEl.addEventListener('mousedown', blockRawTouch, true);
+    cEl.addEventListener('click', blockRawTouch, true);
+
+    window.addEventListener('pointerdown', function(e) {
+      if (e._isValidTap) return;
+      if (e.target !== cEl && activePts.size === 0) return;
+      syncTransform();
+      activePts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePts.size === 1) {
+        maxPts = 1; hasMoved = false;
+        downX = lastX = e.clientX; downY = lastY = e.clientY;
+      } else if (activePts.size >= 2) {
+        maxPts = 2; hasMoved = true;
+        var vals = Array.from(activePts.values());
+        pinchDist = Math.hypot(vals[0].x - vals[1].x, vals[0].y - vals[1].y);
+        startZoom = zoomScale;
+      }
+    }, true);
+
+    window.addEventListener('pointermove', function(e) {
+      if (!activePts.has(e.pointerId)) return;
+      activePts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePts.size >= 2 && pinchDist > 0) {
+        maxPts = 2; hasMoved = true;
+        var vals = Array.from(activePts.values());
+        var d = Math.hypot(vals[0].x - vals[1].x, vals[0].y - vals[1].y);
+        zoomScale = Math.max(1, Math.min(2.6, startZoom * (d / pinchDist)));
+        if (zoomScale <= 1.02) { zoomScale = 1; panX = 0; panY = 0; }
+        applyTransform();
+      } else if (activePts.size === 1) {
+        if (Math.hypot(e.clientX - downX, e.clientY - downY) > 8) {
+          hasMoved = true;
+          if (zoomScale > 1.02) {
+            panX += (e.clientX - lastX); panY += (e.clientY - lastY);
+            applyTransform();
+          }
+        }
+        lastX = e.clientX; lastY = e.clientY;
+      }
+    }, true);
+
+    function finishPointer(e) {
+      if (!activePts.has(e.pointerId)) return;
+      activePts.delete(e.pointerId);
+      if (activePts.size < 2) pinchDist = 0;
+      if (activePts.size === 0) {
+        if (maxPts === 1 && !hasMoved) {
+          var opts = {
+            bubbles: true, cancelable: true, view: window,
+            clientX: downX, clientY: downY, pointerId: 1,
+            pointerType: 'touch', isPrimary: true, button: 0, buttons: 1
+          };
+          try { var pd = new PointerEvent('pointerdown', opts); pd._isValidTap = true; cEl.dispatchEvent(pd); } catch (err) {}
+          var md = new MouseEvent('mousedown', opts); md._isValidTap = true; cEl.dispatchEvent(md);
+          var ck = new MouseEvent('click', opts); ck._isValidTap = true; cEl.dispatchEvent(ck);
+        }
+        maxPts = 0; hasMoved = false;
+      }
+    }
+    window.addEventListener('pointerup', finishPointer, true);
+    window.addEventListener('pointercancel', finishPointer, true);
+  }
+})();
+  </script>
 </body>
 </html>
