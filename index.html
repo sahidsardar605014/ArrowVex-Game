@@ -623,10 +623,9 @@
   cEl.style.touchAction = 'none';
 
   function vib(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch(e) {} }
-  const origSlide = playSlideSound, origBlock = playBlockedSound, origWin = playWinSound;
-  playSlideSound = function() { origSlide(); vib(20); };
-  playBlockedSound = function() { origBlock(); vib([65, 40, 65]); };
-  playWinSound = function() { origWin(); vib([40, 50, 90]); };
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button, .daily-card, .nav-item, .stat-card')) vib(18);
+  });
 
   function applyZoom() { cEl.style.transform = translate(${panX}px, ${panY}px) scale(${zoomScale}); }
 
