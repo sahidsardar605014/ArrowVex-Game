@@ -637,11 +637,14 @@ function vib(p) {
     cEl.style.transform = "translate(" + panX + "px, " + panY + "px) scale(" + zoomScale + ")";
     }
   
-  document.getElementById('btn-zoom').addEventListener('click', () => {
-    zoomScale = zoomScale >= 2.2 ? 1 : Number((zoomScale + 0.4).toFixed(1));
-    if (zoomScale === 1) { panX = 0; panY = 0; }
-    applyZoom(); vib(15);
-  });
+  const zBtn = document.getElementById('btn-zoom');
+  if (zBtn) {
+    zBtn.addEventListener('click', function() {
+      zoomScale = zoomScale >= 2.2 ? 1 : Number((zoomScale + 0.4).toFixed(1));
+      if (zoomScale === 1) { panX = 0; panY = 0; }
+      applyZoom(); vib(15);
+    });
+  }
 
   cEl.addEventListener('pointerdown', (e) => {
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
