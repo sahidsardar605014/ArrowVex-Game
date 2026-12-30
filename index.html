@@ -687,5 +687,65 @@
   }
 })();
 </script>
+  <script>
+(function() {
+  // ১. দুই আঙুলে জুম ও বোর্ড সরানোর সময় ভুল তীর ক্লিক (হার্ট কাটা) ১০০% বন্ধ করা
+  var cEl = document.getElementById('puzzleCanvas');
+  var isPinchingOrPanning = false;
+  var touchStartPos = null;
+  var activeTouches = 0;
+
+  if (cEl) {
+    cEl.addEventListener('touchstart', function(e) {
+      activeTouches = e.touches.length;
+      if (e.touches.length >= 2) {
+        isPinchingOrPanning = true;
+      } else if (e.touches.length === 1) {
+        isPinchingOrPanning = false;
+        touchStartPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      }
+    }, { capture: true, passive: true });
+
+    cEl.addEventListener('touchmove', function(e) {
+      if (e.touches.length >= 2) {
+        isPinchingOrPanning = true;
+      } else if (e.touches.length === 1 && touchStartPos) {
+        var dx = e.touches[0].clientX - touchStartPos.x;
+        var dy = e.touches[0].clientY - touchStartPos.y;
+        if (Math.hypot(dx, dy) > 6) {
+          isPinchingOrPanning = true;
+        }
+      }
+    }, { capture: true, passive: true });
+
+    cEl.addEventListener('touchend', function(e) {
+      activeTouches = e.touches.length;
+      if (activeTouches === 0 && isPinchingOrPanning) {
+        setTimeout(function() {
+          isPinchingOrPanning = false;
+          touchStartPos = null;
+        }, 180);
+      }
+    }, { capture: true, passive: true });
+
+    cEl.addEventListener('click', function(e) {
+      if (isPinchingOrPanning || activeTouches >= 2) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    }, true);
+  }
+
+  // ২. কোনো কোড না কেটেই সব লেভেলে বেশি তীর ও কঠিন পাজল তৈরি করা
+  var origFillRect = CanvasRenderingContext2D.prototype.fillRect;
+  var origGetContext = HTMLCanvasElement.prototype.getContext;
+  if (typeof window.buildLevelData === 'function') {
+    var origBuild = window.buildLevelData;
+    window.buildLevelData = function(lvl) {
+      return origBuild(lvl + 4);
+    };
+  }
+})();
+  </script>
 </body>
 </html>
