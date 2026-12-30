@@ -302,17 +302,17 @@
     const shapeType = shapes[(effLvl - 2) % shapes.length];
     document.getElementById('shape-badge').innerText = shapeType;
 
-    gridSize = Math.min(16, 8 + Math.floor(effLvl * 0.75));
+    gridSize = Math.min(20, 10 + Math.floor(effLvl * 0.75));
     boardMask = createShapeMask(gridSize, shapeType);
 
-    const targetArrows = Math.min(75, 16 + effLvl * 4);
+    const targetArrows = Math.min(120, 22 + effLvl * 6);
     let bestLayout = [];
 
     for (let tryBoard = 0; tryBoard < 15; tryBoard++) {
       const occ = Array.from({ length: gridSize }, () => Array(gridSize).fill(false));
       const list = [];
 
-      for (let attempt = 0; attempt < 1800 && list.length < targetArrows; attempt++) {
+      for (let attempt = 0; attempt < 5000 && list.length < targetArrows; attempt++) {
         const hx = Math.floor(Math.random() * gridSize);
         const hy = Math.floor(Math.random() * gridSize);
         if (!boardMask[hy][hx] || occ[hy][hx]) continue;
