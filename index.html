@@ -76,6 +76,10 @@
   .modal-btn { width: 100%; padding: 14px; border-radius: 14px; border: none; font-size: 15px; font-weight: 700; cursor: pointer; margin-bottom: 10px; }
   .modal-btn.primary { background: #2563eb; color: #ffffff; }
   .modal-btn.secondary { background: #f1f5f9; color: #475569; margin-bottom: 0; }
+  body.dark-mode, body.dark-mode #app { background: #0f172a !important; color: #f8fafc !important; }
+  body.dark-mode .game-title, body.dark-mode .level-heading, body.dark-mode .stat-card strong, body.dark-mode #tab-me h2 { color: #f8fafc !important; }
+  body.dark-mode .bottom-nav, body.dark-mode .stat-card, body.dark-mode .modal-box { background: #1e293b !important; border-color: #334155 !important; }
+  body.dark-mode .icon-btn, body.dark-mode .pill-badge, body.dark-mode .round-tool-btn { background: #1e293b !important; color: #f8fafc !important; border-color: #334155 !important; }
 </style>
 </head>
 <body>
@@ -104,6 +108,9 @@
       <div class="stat-card"><span>Puzzles Solved</span><strong id="stat-solved">0</strong></div>
       <div class="stat-card" style="cursor: pointer;" id="btn-sound-card">
         <span>Sound Effects</span><strong id="sound-toggle-btn" style="color: #2563eb;">ON</strong>
+      </div>
+      <div class="stat-card" style="cursor: pointer;" id="btn-dark-card">
+        <span>Dark Mode</span><strong id="dark-toggle-btn" style="color: #2563eb;">OFF</strong>
       </div>
     </div>
     <div class="bottom-nav">
@@ -302,17 +309,17 @@
     const shapeType = shapes[(effLvl - 2) % shapes.length];
     document.getElementById('shape-badge').innerText = shapeType;
 
-    gridSize = Math.min(16, 8 + Math.floor(effLvl * 0.75));
+    const extraPad = (shapeType === 'Diamond'  shapeType === 'Cross'  shapeType === 'Heart') ? 3 : 0;
+    gridSize = Math.min(19, 8 + Math.floor(effLvl * 0.75) + extraPad);
     boardMask = createShapeMask(gridSize, shapeType);
-
-    const targetArrows = Math.min(75, 16 + effLvl * 4);
+    const targetArrows = Math.min(85, 16 + effLvl * 3);
     let bestLayout = [];
 
     for (let tryBoard = 0; tryBoard < 15; tryBoard++) {
       const occ = Array.from({ length: gridSize }, () => Array(gridSize).fill(false));
       const list = [];
 
-      for (let attempt = 0; attempt < 1800 && list.length < targetArrows; attempt++) {
+      for (let attempt = 0; attempt < 4500 && list.length < targetArrows; attempt++) {
         const hx = Math.floor(Math.random() * gridSize);
         const hy = Math.floor(Math.random() * gridSize);
         if (!boardMask[hy][hx] || occ[hy][hx]) continue;
@@ -587,6 +594,77 @@
   document.getElementById('btn-win-home').addEventListener('click', goHome);
   document.getElementById('btn-ad-life').addEventListener('click', () => requestRewardedAd('life'));
   document.getElementById('btn-modal-restart').addEventListener('click', restartCurrentLevel);
+  let isDark = localStorage.getItem('arrowvex_dark') === '1';
+  function applyDark() {
+    document.body.classList.toggle('dark-mode', isDark);
+    const lbl = document.getElementById('dark-toggle-btn');
+    if (lbl) lbl.innerText = isDark ? 'ON' : 'OFF';
+  }
+  applyDark();
+  const darkBtn = document.getElementById('btn-dark-card');
+  if (darkBtn) darkBtn.addEventListener('click', () => {
+    isDark = !isDark; localStorage.setItem('arrowvex_dark', isDark ? '1' : '0'); applyDark();
+  });
+
+  const origStroke = CanvasRenderingContext2D.prototype.stroke;
+  CanvasRenderingContext2D.prototype.stroke = function() {
+    if (isDark && this.strokeStyle === '#1e293b') { this.strokeStyle = '#38bdf8'; this.fillStyle = '#38bdf8'; }
+    return origStroke.apply(this, arguments);
+  };
+  const origFill = CanvasRenderingContext2D.prototype.fill;
+  CanvasRenderingContext2D.prototype.fill = function() {
+    if (isDark && this.fillStyle === '#1e293b') { this.fillStyle = '#38bdf8'; }
+    if (isDark && this.fillStyle === '#cbd5e1') { this.fillStyle = '#334155'; }
+    return origFill.apply(this, arguments);
+  };
+
+  let zoomScale = 1, panX = 0, panY = 0, pinchDist = 0, startZoom = 1, lastX = 0, lastY = 0, pts = new Map();
+  const cEl = document.getElementById('puzzleCanvas');
+  cEl.style.touchAction = 'none';
+
+  function vib(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch(e) {} }
+  const origSlide = playSlideSound, origBlock = playBlockedSound, origWin = playWinSound;
+  playSlideSound = function() { origSlide(); vib(20); };
+  playBlockedSound = function() { origBlock(); vib([65, 40, 65]); };
+  playWinSound = function() { origWin(); vib([40, 50, 90]); };
+
+  function applyZoom() { cEl.style.transform = translate(${panX}px, ${panY}px) scale(${zoomScale}); }
+
+  document.getElementById('btn-zoom').addEventListener('click', () => {
+    zoomScale = zoomScale >= 2.2 ? 1 : Number((zoomScale + 0.4).toFixed(1));
+    if (zoomScale === 1) { panX = 0; panY = 0; }
+    applyZoom(); vib(15);
+  });
+
+  cEl.addEventListener('pointerdown', (e) => {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1) { lastX = e.clientX; lastY = e.clientY; }
+    if (pts.size === 2) {
+      const a = Array.from(pts.values());
+      pinchDist = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+      startZoom = zoomScale;
+    }
+  });
+
+  cEl.addEventListener('pointermove', (e) => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2 && pinchDist > 0) {
+      const a = Array.from(pts.values());
+      const d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+      zoomScale = Math.max(1, Math.min(2.4, startZoom * (d / pinchDist)));
+      if (zoomScale === 1) { panX = 0; panY = 0; }
+      applyZoom();
+    } else if (pts.size === 1 && zoomScale > 1.05) {
+      panX += (e.clientX - lastX); panY += (e.clientY - lastY);
+      lastX = e.clientX; lastY = e.clientY;
+      applyZoom();
+    }
+  });
+
+  const endPtr = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinchDist = 0; };
+  cEl.addEventListener('pointerup', endPtr);
+  cEl.addEventListener('pointercancel', endPtr);
 })();
 </script>
 </body>
