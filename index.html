@@ -589,5 +589,103 @@
   document.getElementById('btn-modal-restart').addEventListener('click', restartCurrentLevel);
 })();
 </script>
+  <style>
+  body.dark-mode, body.dark-mode #app { background: #0f172a !important; color: #f8fafc !important; }
+  body.dark-mode .game-title, body.dark-mode .level-heading, body.dark-mode .stat-card strong, body.dark-mode #tab-me h2 { color: #f8fafc !important; }
+  body.dark-mode .bottom-nav, body.dark-mode .stat-card, body.dark-mode .modal-box { background: #1e293b !important; border-color: #334155 !important; }
+  body.dark-mode .icon-btn, body.dark-mode .pill-badge, body.dark-mode .round-tool-btn { background: #1e293b !important; color: #f8fafc !important; border-color: #334155 !important; }
+</style>
+
+<script>
+(function() {
+  var soundCard = document.getElementById('btn-sound-card');
+  var isDark = localStorage.getItem('arrowvex_dark') === '1';
+  if (soundCard) {
+    var darkCard = document.createElement('div');
+    darkCard.className = 'stat-card';
+    darkCard.style.cursor = 'pointer';
+    darkCard.innerHTML = '<span>Dark Mode</span><strong id="dark-lbl" style="color:#2563eb;">' + (isDark ? 'ON' : 'OFF') + '</strong>';
+    soundCard.parentNode.insertBefore(darkCard, soundCard.nextSibling);
+    darkCard.onclick = function() {
+      isDark = !isDark;
+      localStorage.setItem('arrowvex_dark', isDark ? '1' : '0');
+      document.body.classList.toggle('dark-mode', isDark);
+      document.getElementById('dark-lbl').innerText = isDark ? 'ON' : 'OFF';
+    };
+  }
+  document.body.classList.toggle('dark-mode', isDark);
+
+  var origStroke = CanvasRenderingContext2D.prototype.stroke;
+  CanvasRenderingContext2D.prototype.stroke = function() {
+    if (isDark && this.strokeStyle === '#1e293b') { this.strokeStyle = '#38bdf8'; this.fillStyle = '#38bdf8'; }
+    return origStroke.apply(this, arguments);
+  };
+  var origFill = CanvasRenderingContext2D.prototype.fill;
+  CanvasRenderingContext2D.prototype.fill = function() {
+    if (isDark && this.fillStyle === '#1e293b') { this.fillStyle = '#38bdf8'; }
+    if (isDark && this.fillStyle === '#cbd5e1') { this.fillStyle = '#334155'; }
+    return origFill.apply(this, arguments);
+  };
+
+  var restartBtn = document.getElementById('btn-restart');
+  var cEl = document.getElementById('puzzleCanvas');
+  var zoomScale = 1, panX = 0, panY = 0, pinchDist = 0, startZoom = 1, lastX = 0, lastY = 0, pts = new Map();
+
+  function applyZoom() {
+    if (cEl) cEl.style.transform = 'translate(' + panX + 'px,' + panY + 'px) scale(' + zoomScale + ')';
+  }
+
+  if (restartBtn) {
+    var zBtn = document.createElement('button');
+    zBtn.type = 'button';
+    zBtn.className = 'round-tool-btn';
+    zBtn.innerText = '🔍';
+    restartBtn.parentNode.insertBefore(zBtn, restartBtn.nextSibling);
+    zBtn.onclick = function() {
+      zoomScale = zoomScale >= 2.2 ? 1 : Number((zoomScale + 0.4).toFixed(1));
+      if (zoomScale === 1) { panX = 0; panY = 0; }
+      applyZoom();
+    };
+  }
+
+  document.addEventListener('pointerdown', function(e) {
+    if (e.target.closest('button, .daily-card, .nav-item, .stat-card')) {
+      try { if (navigator.vibrate) navigator.vibrate(18); } catch(err) {}
+    }
+  });
+
+  if (cEl) {
+    cEl.style.touchAction = 'none';
+    cEl.addEventListener('pointerdown', function(e) {
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 1) { lastX = e.clientX; lastY = e.clientY; }
+      if (pts.size === 2) {
+        var vals = Array.from(pts.values());
+        var p1 = vals.shift(), p2 = vals.shift();
+        pinchDist = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+        startZoom = zoomScale;
+      }
+    });
+    cEl.addEventListener('pointermove', function(e) {
+      if (!pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 2 && pinchDist > 0) {
+        var vals = Array.from(pts.values());
+        var p1 = vals.shift(), p2 = vals.shift();var d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+        zoomScale = Math.max(1, Math.min(2.4, startZoom * (d / pinchDist)));
+        if (zoomScale === 1) { panX = 0; panY = 0; }
+        applyZoom();
+      } else if (pts.size === 1 && zoomScale > 1.05) {
+        panX += (e.clientX - lastX); panY += (e.clientY - lastY);
+        lastX = e.clientX; lastY = e.clientY;
+        applyZoom();
+      }
+    });
+    var endPtr = function(e) { pts.delete(e.pointerId); if (pts.size < 2) pinchDist = 0; };
+    cEl.addEventListener('pointerup', endPtr);
+    cEl.addEventListener('pointercancel', endPtr);
+  }
+})();
+</script>
 </body>
 </html>
