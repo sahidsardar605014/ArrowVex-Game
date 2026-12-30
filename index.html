@@ -305,10 +305,10 @@
     gridSize = Math.min(20, 10 + Math.floor(effLvl * 0.75));
     boardMask = createShapeMask(gridSize, shapeType);
 
-    const targetArrows = Math.min(75, 18 + effLvl * 5);
+    const targetArrows = Math.min(52, 18 + effLvl * 5);
     let bestLayout = [];
 
-    for (let tryBoard = 0; tryBoard < 15; tryBoard++) {
+    for (let tryBoard = 0; tryBoard < 2; tryBoard++) {
       const occ = Array.from({ length: gridSize }, () => Array(gridSize).fill(false));
       const list = [];
 
