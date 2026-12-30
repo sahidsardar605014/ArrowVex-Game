@@ -309,7 +309,7 @@
     const shapeType = shapes[(effLvl - 2) % shapes.length];
     document.getElementById('shape-badge').innerText = shapeType;
 
-    const extraPad = (shapeType === 'Diamond'  shapeType === 'Cross'  shapeType === 'Heart') ? 3 : 0;
+    const extraPad = ['Diamond', 'Cross', 'Heart'].includes(shapeType) ? 3 : 0;
     gridSize = Math.min(19, 8 + Math.floor(effLvl * 0.75) + extraPad);
     boardMask = createShapeMask(gridSize, shapeType);
     const targetArrows = Math.min(85, 16 + effLvl * 3);
