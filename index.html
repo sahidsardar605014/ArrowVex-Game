@@ -312,7 +312,7 @@
       const occ = Array.from({ length: gridSize }, () => Array(gridSize).fill(false));
       const list = [];
 
-      for (let attempt = 0; attempt < 5000 && list.length < targetArrows; attempt++) {
+      for (let attempt = 0; attempt < 2500 && list.length < targetArrows; attempt++) {
         const hx = Math.floor(Math.random() * gridSize);
         const hy = Math.floor(Math.random() * gridSize);
         if (!boardMask[hy][hx] || occ[hy][hx]) continue;
@@ -841,6 +841,21 @@
     }
     window.addEventListener('pointerup', finishPointer, true);
     window.addEventListener('pointercancel', finishPointer, true);
+  }
+})();
+  </script>
+  <script>
+(function() {
+  var brandHtml = '<div style="text-align:center; font-size:12px; color:#64748b; margin-top:14px; font-weight:600; letter-spacing:0.4px;">Developed by <span style="color:#2563eb;">Sardarretails</span></div>';
+
+  var newGameBtn = document.getElementById('btn-new-game');
+  if (newGameBtn && newGameBtn.parentNode) {
+    newGameBtn.insertAdjacentHTML('afterend', brandHtml);
+  }
+
+  var meTab = document.getElementById('tab-me');
+  if (meTab) {
+    meTab.insertAdjacentHTML('beforeend', brandHtml);
   }
 })();
   </script>
