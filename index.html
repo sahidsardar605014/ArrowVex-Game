@@ -621,13 +621,22 @@
   let zoomScale = 1, panX = 0, panY = 0, pinchDist = 0, startZoom = 1, lastX = 0, lastY = 0, pts = new Map();
   const cEl = document.getElementById('puzzleCanvas');
   cEl.style.touchAction = 'none';
+function vib(p) {
+    if (navigator.vibrate) {
+      navigator.vibrate(p);
+    }
+  }
 
-  function vib(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch(e) {} }
-  document.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button, .daily-card, .nav-item, .stat-card')) vib(18);
+  document.addEventListener('pointerdown', function(e) {
+    if (e.target.closest('button, .daily-card, .nav-item, .stat-card')) {
+      vib(18);
+    }
   });
 
-  function applyZoom() { cEl.style.transform = "translate(" + panX + "px," + panY + "px) scale(" + zoomScale + ")"; }
+  function applyZoom() {
+    cEl.style.transform = "translate(" + panX + "px, " + panY + "px) scale(" + zoomScale + ")";
+    }
+  
   document.getElementById('btn-zoom').addEventListener('click', () => {
     zoomScale = zoomScale >= 2.2 ? 1 : Number((zoomScale + 0.4).toFixed(1));
     if (zoomScale === 1) { panX = 0; panY = 0; }
