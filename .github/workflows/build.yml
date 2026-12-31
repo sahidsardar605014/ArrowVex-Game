@@ -39,9 +39,10 @@ jobs:
         run: |
           sed -i 's|</application>|<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-6254221277068988~2564806626"/></application>|' android/app/src/main/AndroidManifest.xml
 
-      - name: Sign .aab with Saved Keystore
+      - name: Sign .aab & Export PEM Certificate
         run: |
           cp release-key.jks android/app/release-key.jks
+          keytool -export -rfc -keystore release-key.jks -alias arrowvex -storepass ArrowVex2026 -file upload_certificate.pem
           cat << 'EOF' >> android/app/build.gradle
           android {
               signingConfigs {
@@ -63,10 +64,11 @@ jobs:
           chmod +x gradlew
           ./gradlew bundleRelease assembleRelease
 
-      - name: Upload Signed AAB & APK
+      - name: Upload Signed AAB, APK & PEM
         uses: actions/upload-artifact@v4
         with:
           name: ArrowVex-PlayStore-Files
           path: |
             android/app/build/outputs/bundle/release/app-release.aab
             android/app/build/outputs/apk/release/app-release.apk
+            upload_certificate.pem
