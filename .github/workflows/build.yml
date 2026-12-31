@@ -29,20 +29,18 @@ jobs:
           cp index.html www/index.html
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor-community/admob@6
-          npx cap init "ArrowVex: Logic Maze" "com.arrowvex.logicmaze" --web-dir www
+          npx cap init "ArrowVex: Logic Maze" "com.arrowvex.logicmaze.game" --web-dir www
           npx cap add android
           sed -i 's/compileSdkVersion = 34/compileSdkVersion = 35/g' android/variables.gradle
           sed -i 's/targetSdkVersion = 34/targetSdkVersion = 35/g' android/variables.gradle
-          sed -i 's/versionCode 1/versionCode 2/g' android/app/build.gradle
 
       - name: Inject AdMob App ID into AndroidManifest
         run: |
           sed -i 's|</application>|<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-6254221277068988~2564806626"/></application>|' android/app/src/main/AndroidManifest.xml
 
-      - name: Sign .aab & Export PEM Certificate
+      - name: Sign .aab with Saved Keystore
         run: |
           cp release-key.jks android/app/release-key.jks
-          keytool -export -rfc -keystore release-key.jks -alias arrowvex -storepass ArrowVex2026 -file upload_certificate.pem
           cat << 'EOF' >> android/app/build.gradle
           android {
               signingConfigs {
@@ -64,11 +62,10 @@ jobs:
           chmod +x gradlew
           ./gradlew bundleRelease assembleRelease
 
-      - name: Upload Signed AAB, APK & PEM
+      - name: Upload Signed AAB & APK
         uses: actions/upload-artifact@v4
         with:
-          name: ArrowVex-PlayStore-Files
+          name: ArrowVex-Final-Bundle
           path: |
             android/app/build/outputs/bundle/release/app-release.aab
             android/app/build/outputs/apk/release/app-release.apk
-            upload_certificate.pem
