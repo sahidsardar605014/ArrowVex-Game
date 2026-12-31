@@ -39,9 +39,9 @@ jobs:
         run: |
           sed -i 's|</application>|<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-6254221277068988~2564806626"/></application>|' android/app/src/main/AndroidManifest.xml
 
-      - name: Generate Release Keystore & Sign .aab
+      - name: Sign .aab with Saved Keystore
         run: |
-          keytool -genkey -v -keystore android/app/release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias arrowvex -storepass ArrowVex2026 -keypass ArrowVex2026 -dname "CN=ArrowVex, OU=Games, O=ArrowVex Studio, L=Kolkata, S=WB, C=IN"
+          cp release-key.jks android/app/release-key.jks
           cat << 'EOF' >> android/app/build.gradle
           android {
               signingConfigs {
@@ -63,11 +63,10 @@ jobs:
           chmod +x gradlew
           ./gradlew bundleRelease assembleRelease
 
-      - name: Upload Signed AAB, APK & Keystore
+      - name: Upload Signed AAB & APK
         uses: actions/upload-artifact@v4
         with:
           name: ArrowVex-PlayStore-Files
           path: |
             android/app/build/outputs/bundle/release/app-release.aab
             android/app/build/outputs/apk/release/app-release.apk
-            android/app/release-key.jks
