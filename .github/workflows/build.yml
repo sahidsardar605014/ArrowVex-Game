@@ -31,9 +31,9 @@ jobs:
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor-community/admob@6
           npx cap init "ArrowVex: Logic Maze" "com.arrowvex.logicmaze.game" --web-dir www
           npx cap add android
-          sed -i 's/minSdkVersion = 22/minSdkVersion = 24/g' android/variables.gradle
-          sed -i 's/compileSdkVersion = 34/compileSdkVersion = 35/g' android/variables.gradle
-          sed -i 's/targetSdkVersion = 34/targetSdkVersion = 35/g' android/variables.gradle
+          sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 24/g' android/variables.gradle
+          sed -i 's/compileSdkVersion = [0-9]*/compileSdkVersion = 35/g' android/variables.gradle
+          sed -i 's/targetSdkVersion = [0-9]*/targetSdkVersion = 35/g' android/variables.gradle
 
       - name: Inject AdMob App ID into AndroidManifest
         run: |
@@ -44,8 +44,10 @@ jobs:
           cp release-key.jks android/app/release-key.jks
           cat << 'EOF' >> android/app/build.gradle
           android {
+              compileSdk 35
               defaultConfig {
-                  minSdkVersion 24
+                  minSdk 24
+                  targetSdk 35
               }
               signingConfigs {
                   release {
