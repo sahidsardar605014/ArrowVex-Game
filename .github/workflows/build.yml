@@ -1,4 +1,4 @@
-name: Build Signed Android App Bundle (.aab)
+[1/1/2027 1:38 PM] Sahid: name: Build Native Android Bundle (.aab)
 
 on:
   workflow_dispatch:
@@ -12,43 +12,68 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
       - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Prepare Capacitor 7 Android Project
+      - name: Install Android SDK 36
         run: |
-          mkdir -p www
-          cp index.html www/index.html
-          npm init -y
-          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor-community/admob@7
-          npx cap init "ArrowVex: Logic Maze" "com.arrowvex.logicmaze.game" --web-dir www
-          npx cap add android
-          sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 24/g' android/variables.gradle
-          sed -i 's/compileSdkVersion = [0-9]*/compileSdkVersion = 35/g' android/variables.gradle
-          sed -i 's/targetSdkVersion = [0-9]*/targetSdkVersion = 35/g' android/variables.gradle
-          sed -i 's/versionCode 1/versionCode 5/g' android/app/build.gradle
-          sed -i 's/versionName "1.0"/versionName "1.4"/g' android/app/build.gradle
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Inject AdMob App ID into AndroidManifest
+      - name: Generate Pure Android Project (API 36)
         run: |
-          sed -i 's|</application>|<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-6254221277068988~2564806626"/></application>|' android/app/src/main/AndroidManifest.xml
+          mkdir -p app/src/main/assets app/src/main/java/com/arrowvex/logicmaze/game app/src/main/res/values
+          cp index.html app/src/main/assets/index.html
 
-      - name: Sign .aab with Saved Keystore
-        run: |
-          cp release-key.jks android/app/release-key.jks
-          cat << 'EOF' >> android/app/build.gradle
+          cat << 'EOF' > settings.gradle
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "ArrowVex"
+          include ':app'
+          EOF
+
+          cat << 'EOF' > build.gradle
+          plugins {
+              id 'com.android.application' version '8.7.3' apply false
+          }
+          EOF
+
+          cat << 'EOF' > gradle.properties
+          android.useAndroidX=true
+          org.gradle.jvmargs=-Xmx2048m
+          EOF
+
+          cat << 'EOF' > app/build.gradle
+          plugins {
+              id 'com.android.application'
+          }
           android {
+              namespace 'com.arrowvex.logicmaze.game'
+              compileSdk 36
+              defaultConfig {
+                  applicationId "com.arrowvex.logicmaze.game"
+                  minSdk 24
+                  targetSdk 36
+                  versionCode 9
+                  versionName "1.8"
+              }
               signingConfigs {
                   release {
-                      storeFile file("release-key.jks")
+                      storeFile file("../release-key.jks")
                       storePassword "ArrowVex2026"
                       keyAlias "arrowvex"
                       keyPassword "ArrowVex2026"
@@ -56,19 +81,93 @@ jobs:
               }
               buildTypes {
                   release {
+                      minifyEnabled false
                       signingConfig signingConfigs.release
                   }
               }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          dependencies {
+              implementation 'androidx.appcompat:appcompat:1.7.0'
+              implementation 'com.google.android.gms:play-services-ads:23.6.0'
           }
           EOF
-          cd android
-          chmod +x gradlew
-          ./gradlew bundleRelease assembleRelease
 
-      - name: Upload Signed AAB & APK
+          cat << 'EOF' > app/src/main/res/values/styles.xml
+          <resources>
+              <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
+                  <item name="android:windowFullscreen">true</item>
+              </style>
+          </resources>
+          EOF
+
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://android.com">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <application
+                  android:allowBackup="true"
+                  android:label="ArrowVex: Logic Maze"
+                  android:theme="@style/AppTheme"
+                  android:hardwareAccelerated="true">
+                  <meta-data
+[1/1/2027 1:38 PM] Sahid: android:name="com.google.android.gms.ads.APPLICATION_ID"
+                      android:value="ca-app-pub-6254221277068988~2564806626"/>
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="portrait"
+                      android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/arrowvex/logicmaze/game/MainActivity.java
+          package com.arrowvex.logicmaze.game;
+
+          import android.os.Bundle;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import androidx.appcompat.app.AppCompatActivity;
+          import com.google.android.gms.ads.MobileAds;
+
+          public class MainActivity extends AppCompatActivity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  MobileAds.initialize(this, initializationStatus -> {});
+                  WebView webView = new WebView(this);
+                  WebSettings settings = webView.getSettings();
+                  settings.setJavaScriptEnabled(true);
+                  settings.setDomStorageEnabled(true);
+                  settings.setAllowFileAccess(true);
+                  webView.setWebViewClient(new WebViewClient());
+                  webView.loadUrl("file:///android_asset/index.html");
+                  setContentView(webView);
+              }
+          }
+          EOF
+
+      - name: Build Signed AAB with Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Run Bundle Release
+        run: gradle bundleRelease
+
+      - name: Upload Signed AAB
         uses: actions/upload-artifact@v4
         with:
           name: ArrowVex-Final-Bundle
-          path: |
-            android/app/build/outputs/bundle/release/app-release.aab
-            android/app/build/outputs/apk/release/app-release.apk
+          path: app/build/outputs/bundle/release/app-release.aab
