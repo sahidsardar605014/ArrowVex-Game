@@ -1,4 +1,4 @@
-[1/1/2027 1:38 PM] Sahid: name: Build Native Android Bundle (.aab)
+[1/1/2027 1:40 PM] Sahid: name: Build Native Android Bundle (.aab)
 
 on:
   workflow_dispatch:
@@ -115,7 +115,7 @@ jobs:
                   android:theme="@style/AppTheme"
                   android:hardwareAccelerated="true">
                   <meta-data
-[1/1/2027 1:38 PM] Sahid: android:name="com.google.android.gms.ads.APPLICATION_ID"
+[1/1/2027 1:40 PM] Sahid: android:name="com.google.android.gms.ads.APPLICATION_ID"
                       android:value="ca-app-pub-6254221277068988~2564806626"/>
                   <activity
                       android:name=".MainActivity"
